@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-gaming: #F43F5E; /* Opera Red / Pinkish */
+  --color-accent-blue: #0EA5E9; /* Soft Cyan */
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+/* Custom styles for professional Apple/Opera Inspired design in dark mode */
+body {
+  background-color: #050505;
+  color: #F8F8F8;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Opera style widgets / SaaS cards */
+.glass-panel {
+  background: #111111;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-panel:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.glass-panel-heavy {
+  background: #1A1A1A;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.apple-card {
+  border-radius: 12px;
+  background: #0A0A0A;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  overflow: hidden;
+}
+
+.apple-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.apple-pill-btn {
+  height: 44px;
+  border-radius: 8px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: all 0.2s ease;
+}
+
+.apple-pill-btn:hover {
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.2); /* Red shadow */
+}
+
+/* Minimal background pattern */
+.bg-pattern-dots {
+  position: relative;
+  background: #050505;
+  overflow: hidden;
+}
+
+.bg-pattern-dots::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  right: -50%;
+  bottom: -50%;
+  background: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.03) 0%, transparent 40%),
+              radial-gradient(circle at 80% 50%, rgba(14, 165, 233, 0.02) 0%, transparent 40%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Spotlight backdrop input overlay style */
+.spotlight-backdrop {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Animations matching Durations of 200ms - 500ms */
+.animate-fade-in {
+  animation: fadeIn 0.25s ease forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.3s ease forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.25s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.98); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Customized scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+::-webkit-scrollbar-thumb {
+  background: #222;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #333;
+}

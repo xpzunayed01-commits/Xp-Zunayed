@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------- GLOBAL REUSABLE FUNCTIONS -------------------
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    
+    function isAdmin() {
+      // Hardcoded Admin email verification as configured in original specifications
+      return isSignedIn() && (
+        request.auth.token.email.toLowerCase() == 'xpzunayed01@gmail.com' ||
+        request.auth.token.email.toLowerCase() == 'admin_zunayed@gmail.com'
+      );
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validator: User Profile
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'username', 'email', 'createdAt'])
+        && data.keys().size() >= 4 && data.keys().size() <= 6
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+        && data.createdAt is string;
+    }
+
+    // Entity validator: Community Post
+    function isValidPost(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'title', 'type', 'content', 'likesCount', 'commentsCount', 'createdAt'])
+        && data.id is string
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 100
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 300
+        && data.type is string && (data.type == 'text' || data.type == 'image' || data.type == 'announcement' || data.type == 'poll')
+        && data.content is string && data.content.size() <= 5000
+        && data.likesCount is int && data.likesCount >= 0
+        && data.commentsCount is int && data.commentsCount >= 0
+        && data.createdAt is string; // ISO 8601 string or format
+    }
+
+    // Entity validator: Comment
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'postId', 'authorId', 'authorName', 'content', 'createdAt'])
+        && data.keys().size() >= 6 && data.keys().size() <= 7
+        && data.id is string
+        && data.postId is string
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 100
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1000
+        && data.createdAt is string;
+    }
+
+    // Entity validator: DownloadItem
+    function isValidDownloadItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'description', 'version', 'fileSize', 'updateDate', 'downloadUrl', 'downloadsCount'])
+        && data.id is string
+        && data.title is string && data.title.size() <= 200
+        && data.category is string && (
+          data.category == 'emulators' || 
+          data.category == 'boost' || 
+          data.category == 'apk' || 
+          data.category == 'iso' || 
+          data.category == 'youtube_assets'
+        )
+        && data.description is string && data.description.size() <= 2000
+        && data.version is string
+        && data.fileSize is string
+        && data.updateDate is string
+        && data.downloadUrl is string
+        && data.downloadsCount is int && data.downloadsCount >= 0;
+    }
+
+    // ------------------- COlLECTION MATCH BLOCKS -------------------
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isVerifiedUser();
+      allow create: if isVerifiedUser() && userId == request.auth.uid && isValidId(userId) && isValidUser(incoming());
+      allow update: if isVerifiedUser() && userId == request.auth.uid && isValidId(userId) && isValidUser(incoming()) && (
+        incoming().email == existing().email && 
+        incoming().uid == existing().uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 2. Posts Collection
+    match /posts/{postId} {
+      allow get, list: if isSignedIn();
+      allow create: if isVerifiedUser() && postId == incoming().id && isValidId(postId) && isValidPost(incoming());
+      
+      allow update: if isVerifiedUser() && isValidId(postId) && (
+        // Action 1: Owner editing basic fields of their post (content/title)
+        (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'imageUrl', 'type'])) ||
+        // Action 2: Incremental Liking/Unliking (Any user can toggle the count by exactly 1)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount']) && (
+          incoming().likesCount == existing().likesCount + 1 ||
+          incoming().likesCount == existing().likesCount - 1
+        )) ||
+        // Action 3: Comments increment (Auto-triggered when adding/removing comments)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount']) && (
+          incoming().commentsCount == existing().commentsCount + 1 ||
+          incoming().commentsCount == existing().commentsCount - 1
+        )) ||
+        // Action 4: Poll voting modifications
+        (incoming().diff(existing()).affectedKeys().hasOnly(['pollOptions'])) ||
+        // Admin Escape: Full update bypass
+        isAdmin()
+      );
+      
+      allow delete: if isVerifiedUser() && (existing().authorId == request.auth.uid || isAdmin());
+
+      // 3. Comments Subcollection (Nested inside Posts - MASTER GATE Pattern)
+      match /comments/{commentId} {
+        allow read, list: if isSignedIn();
+        allow create: if isVerifiedUser() && 
+                      commentId == incoming().id && 
+                      isValidId(commentId) && 
+                      isValidComment(incoming()) && 
+                      // Parent validation exists (Master Gate verification)
+                      exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isVerifiedUser() && (existing().authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 4. Downloads Collection
+    match /downloads/{downloadId} {
+      allow get, list: if true; // Public catalogs are read-accessible by any user (improving page speeds)
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        isVerifiedUser() && 
+        incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount']) && 
+        incoming().downloadsCount == existing().downloadsCount + 1
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}

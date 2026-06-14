@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Profile information of users",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique Firebase User ID"
+        },
+        "username": {
+          "type": "string",
+          "description": "Display name of the user"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL to the user's avatar image"
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short bio or slogan of user"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "email", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "A post in the gaming workspace community",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "authorId": {
+          "type": "string"
+        },
+        "authorName": {
+          "type": "string"
+        },
+        "authorAvatar": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "image", "announcement", "poll"]
+        },
+        "content": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": "string"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pollOptions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "pollVotes": {
+          "type": "object",
+          "description": "Map of options to array of user IDs"
+        },
+        "isPinned": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "authorId", "authorName", "title", "type", "content", "likesCount", "commentsCount", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on a community post",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "postId": {
+          "type": "string"
+        },
+        "authorId": {
+          "type": "string"
+        },
+        "authorName": {
+          "type": "string"
+        },
+        "authorAvatar": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "postId", "authorId", "authorName", "content", "createdAt"]
+    },
+    "DownloadItem": {
+      "title": "DownloadItem",
+      "description": "A downloadable file or package asset, optimized with description and size guidelines",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["emulators", "boost", "apk", "iso", "youtube_assets"]
+        },
+        "thumbnail": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "fileSize": {
+          "type": "string"
+        },
+        "updateDate": {
+          "type": "string"
+        },
+        "downloadUrl": {
+          "type": "string"
+        },
+        "downloadsCount": {
+          "type": "integer"
+        },
+        "installationGuide": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "features": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "rating": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "title", "category", "description", "version", "fileSize", "updateDate", "downloadUrl", "downloadsCount"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User accounts collection"
+    },
+    "/posts/{postId}": {
+      "schema": "CommunityPost",
+      "description": "Community feed collection"
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Subcollection containing comments per post"
+    },
+    "/downloads/{downloadId}": {
+      "schema": "DownloadItem",
+      "description": "Downloadable records, controllable by the admin"
+    }
+  }
+}
